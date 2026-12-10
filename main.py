@@ -4,11 +4,10 @@
 실행
     python3 main.py
 
-주의
-    이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
-    13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
+운동기록의 시간 표기를 분으로 통일한 뒤 집계합니다.
 """
 import csv
+from decimal import Decimal, DecimalException
 
 import config
 
@@ -35,9 +34,18 @@ def 정제(행들, 설정):
             버림["수치가 비어 있음"] += 1
             continue
 
+        시간표기 = 원값.strip()
         try:
-            값 = int(원값)
-        except ValueError:
+            if 설정["이름"] == "운동기록" and 시간표기.endswith("시간"):
+                분 = Decimal(시간표기[:-2]) * 60
+                if not 분.is_finite() or 분 != 분.to_integral_value():
+                    raise ValueError("정수 분으로 변환할 수 없는 시간")
+                값 = int(분)
+            elif 설정["이름"] == "운동기록" and 시간표기.endswith("분"):
+                값 = int(시간표기[:-1])
+            else:
+                값 = int(원값)
+        except (ValueError, DecimalException):
             버림["숫자가 아님"] += 1
             continue
 
