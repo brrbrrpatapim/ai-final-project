@@ -14,14 +14,11 @@ import config
 
 
 def 읽기(경로):
-    """CSV 파일을 읽어 사전 목록으로 돌려준다."""
+    """CSV 파일을 읽어 각 행을 딕셔너리로 담은 목록을 반환한다."""
     행들 = []
-    try:
-        with open(경로, encoding="utf-8") as f:
-            for 행 in csv.DictReader(f):
-                행들.append(행)
-    except:
-        return []
+    with open(경로, encoding="utf-8", newline="") as 파일:
+        for 행 in csv.DictReader(파일):
+            행들.append(행)
     return 행들
 
 
