@@ -6,6 +6,7 @@
 
 운동기록의 시간 표기를 분으로 통일한 뒤 집계합니다.
 """
+import argparse
 import csv
 from decimal import Decimal, DecimalException
 
@@ -96,8 +97,37 @@ def 분석하고_출력하기(남김, 설정):
 
 
 
+def 종목_찾기(남김, 종목):
+    """입력한 종목의 운동 기록을 원래 순서대로 찾는다."""
+    찾은_기록 = []
+
+    for 날짜, 분류, 값 in 남김:
+        if 분류 == 종목.strip():
+            찾은_기록.append((날짜, 분류, 값))
+
+    return 찾은_기록
+
+
+def 결과_내보내기(남김, 경로):
+    """종목별 합계, 건수, 최댓값을 CSV로 저장한다."""
+    통계 = 분류별_집계(남김)
+
+    with open(경로, "w", encoding="utf-8-sig", newline="") as 파일:
+        쓰기 = csv.writer(파일)
+        쓰기.writerow(["종목", "합계(분)", "건수", "최댓값(분)"])
+
+        for 종목 in sorted(통계, key=lambda 이름: -통계[이름]["합계"]):
+            값 = 통계[종목]
+            쓰기.writerow([종목, 값["합계"], 값["건수"], 값["최댓값"]])
+
+
 
 def main():
+    인자 = argparse.ArgumentParser(description="운동기록 통계를 확인합니다.")
+    인자.add_argument("--종목", help="입력한 종목의 기록과 통계를 표시합니다.")
+    인자.add_argument("--내보내기", action="store_true", help="통계를 CSV로 저장합니다.")
+    옵션 = 인자.parse_args()
+
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -110,7 +140,20 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    결과 = 남김
+    if 옵션.종목 is not None:
+        결과 = 종목_찾기(남김, 옵션.종목)
+        print(f"\n[종목 찾기] {옵션.종목.strip()} · {len(결과)}건")
+        if not 결과:
+            print("일치하는 기록이 없습니다.")
+        for 날짜, 종목, 값 in 결과:
+            print(f"{날짜}  {종목}  {값} {설정['단위']}")
+
+    분석하고_출력하기(결과, 설정)
+
+    if 옵션.내보내기:
+        결과_내보내기(결과, "운동통계.csv")
+        print("저장 완료: 운동통계.csv")
 
 
 if __name__ == "__main__":

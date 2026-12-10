@@ -1,4 +1,5 @@
 """저장소 최상위에서 python -m pytest -q 로 실행한다."""
+import csv
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -90,3 +91,30 @@ class 운동기록테스트(unittest.TestCase):
             "[분류별 최댓값]", "수영 40 분", "헬스 30 분", "전체 평균: 30.0 분",
         ]
         self.assertEqual(실제, 기대)
+
+    def test_13_종목_일치와_순서(self):
+        남김 = [("3월 1일", "헬스", 55), ("3월 2일", "수영", 90), ("3월 2일", "헬스", 60)]
+        self.assertEqual(main.종목_찾기(남김, " 헬스 "), [남김[0], 남김[2]])
+
+    def test_14_종목_없음(self):
+        self.assertEqual(main.종목_찾기([("3월 1일", "헬스", 55)], "배구"), [])
+
+    def test_15_집계를_CSV로_저장(self):
+        남김 = [("3월 1일", "헬스", 55), ("3월 2일", "수영", 90), ("3월 3일", "헬스", 60)]
+        with TemporaryDirectory() as 폴더:
+            경로 = Path(폴더) / "운동통계.csv"
+            main.결과_내보내기(남김, 경로)
+            with 경로.open(encoding="utf-8-sig", newline="") as 파일:
+                표 = list(csv.reader(파일))
+        self.assertEqual(표, [
+            ["종목", "합계(분)", "건수", "최댓값(분)"],
+            ["헬스", "115", "2", "60"],
+            ["수영", "90", "1", "90"],
+        ])
+
+    def test_16_빈_결과_내보내기(self):
+        with TemporaryDirectory() as 폴더:
+            경로 = Path(폴더) / "운동통계.csv"
+            main.결과_내보내기([], 경로)
+            with 경로.open(encoding="utf-8-sig", newline="") as 파일:
+                self.assertEqual(list(csv.reader(파일)), [["종목", "합계(분)", "건수", "최댓값(분)"]])
